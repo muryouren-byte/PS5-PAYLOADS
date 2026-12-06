@@ -1,9 +1,13 @@
-name: Update octet catalog
+name: Update payload catalog
 
 on:
   schedule:
     - cron: "17 */6 * * *"   # cada 6 horas
   workflow_dispatch:          # también se puede lanzar a mano
+  push:
+    paths:                    # al añadir un repo a sources.json se procesa al momento
+      - sources.json
+      - update_catalog.py
 
 permissions:
   contents: write
@@ -20,6 +24,7 @@ jobs:
         run: python3 update_catalog.py
 
       - name: Guardar cambios
+        if: ${{ !cancelled() }}   # guarda lo que sí funcionó aunque otro repo falle
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -27,6 +32,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada que guardar."
           else
-            git commit -m "Update octet catalog"
+            git commit -m "Update payload catalog"
             git push
           fi
