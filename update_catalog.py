@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Regenera payloads.json (catálogo para PS5 Payload Manager) a partir de la
-última release ESTABLE de octet (las pre-releases se ignoran).
+"""Genera payloads.json (catálogo para PS5 Payload Manager) a partir de la lista
+de repos de GitHub escrita en sources.json.
 
-- Solo usa la librería estándar de Python.
-- Descarga el .elf, calcula su SHA-256 y, si la release trae un archivo
-  .sha256, comprueba que coincidan antes de escribir nada.
-- Conserva otras entradas que ya tengas en payloads.json (solo toca id "octet").
+Para cada repo toma la última release ESTABLE (o la más reciente, con
+"prereleases": true), localiza el .elf, calcula su SHA-256 y, si la release
+trae un .sha256 o un SHA256SUMS, comprueba que coincida antes de aceptarlo.
+
+Solo usa la librería estándar de Python.
 """
 import hashlib
 import json
@@ -14,102 +15,168 @@ import re
 import sys
 import urllib.request
 
-UPSTREAM = "sub0x00001/octet"
+SOURCES_FILE = "sources.json"
 CATALOG_FILE = "payloads.json"
-CATALOG_NAME = "Mis payloads"
-PAYLOAD_ID = "octet"  # id estable: no lo cambies nunca (autoload, favoritos y API lo usan)
-ASSET_RE = re.compile(r"^octet-.+\.elf$")  # octet-2.0.0.elf
-EXCLUDE = ("probe",)                       # ignora octet-probe.elf
+API = "https://api.github.com"
+HEX64 = re.compile(r"\b[0-9a-fA-F]{64}\b")
+# Campos del catálogo que se pueden fijar a mano desde sources.json
+OVERRIDABLE = ("name", "description", "category", "author", "details_url", "source", "icon_key")
 
 
 def _open(url, accept=None):
-    headers = {"User-Agent": "octet-catalog-updater"}
+    headers = {"User-Agent": "payload-catalog-updater"}
     if accept:
         headers["Accept"] = accept
     token = os.environ.get("GITHUB_TOKEN")
-    if token and url.startswith("https://api.github.com/"):
+    if token and url.startswith(API + "/"):
         headers["Authorization"] = "Bearer " + token
     return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=120)
 
 
-def pick_asset(assets):
-    for a in sorted(assets, key=lambda x: x["name"]):
-        name = a["name"]
-        if ASSET_RE.match(name) and not any(x in name for x in EXCLUDE):
-            return a
-    return None
+def api_json(path):
+    return json.load(_open(API + path, "application/vnd.github+json"))
 
 
-def sidecar_hash(assets, name):
+def slug(text):
+    return re.sub(r"[^a-z0-9._-]+", "-", text.lower()).strip("-.") or "payload"
+
+
+def payload_id(src):
+    return src.get("id") or slug(src["repo"].split("/")[-1])
+
+
+def get_release(repo, prereleases):
+    if not prereleases:
+        return api_json("/repos/%s/releases/latest" % repo)
+    for rel in api_json("/repos/%s/releases?per_page=10" % repo):
+        if not rel.get("draft"):
+            return rel
+    raise ValueError("el repo no tiene releases")
+
+
+def pick_asset(assets, pattern, exclude):
+    if pattern:
+        rx = re.compile(pattern)
+        cands = [a for a in assets if rx.search(a["name"])]
+    else:
+        cands = [a for a in assets if a["name"].lower().endswith(".elf")]
+    cands = [a for a in cands if not any(x.lower() in a["name"].lower() for x in exclude)]
+    names = ", ".join(a["name"] for a in assets) or "(ninguno)"
+    if not cands:
+        raise ValueError("no encontré el archivo del payload. Archivos de la release: %s. "
+                         "Añade \"asset\" (regex) en sources.json" % names)
+    if len(cands) > 1:
+        raise ValueError("hay varios candidatos (%s). Añade \"asset\" (regex) o \"exclude\" "
+                         "en sources.json" % ", ".join(a["name"] for a in cands))
+    return cands[0]
+
+
+def expected_hash(assets, name):
+    """SHA-256 publicado por el desarrollador (<archivo>.sha256 o SHA256SUMS), si existe."""
     for a in assets:
-        if a["name"] == name + ".sha256":
-            text = _open(a["browser_download_url"]).read().decode("utf-8", "replace")
-            m = re.search(r"\b[0-9a-fA-F]{64}\b", text)
-            return m.group(0).lower() if m else None
+        n = a["name"]
+        is_side = n == name + ".sha256"
+        is_sums = n.lower().startswith("sha256sums")
+        if not (is_side or is_sums):
+            continue
+        text = _open(a["browser_download_url"]).read().decode("utf-8", "replace")
+        for line in text.splitlines():
+            m = HEX64.search(line)
+            if m and (is_side or name in line):
+                return m.group(0).lower()
     return None
 
 
-def load_catalog():
+def load_existing():
     try:
         with open(CATALOG_FILE, encoding="utf-8") as f:
             data = json.load(f)
-    except FileNotFoundError:
-        return {"name": CATALOG_NAME, "payloads": []}
-    if isinstance(data, list):  # formato "array simple" -> objeto
-        data = {"name": CATALOG_NAME, "payloads": data}
-    data.setdefault("name", CATALOG_NAME)
-    data.setdefault("payloads", [])
-    return data
+    except (FileNotFoundError, ValueError):
+        return {}
+    items = data["payloads"] if isinstance(data, dict) else data
+    return {p["id"]: p for p in items if isinstance(p, dict) and "id" in p}
 
 
-def main():
-    rel = json.load(_open(
-        "https://api.github.com/repos/%s/releases/latest" % UPSTREAM,
-        "application/vnd.github+json"))
+def build_entry(src, existing):
+    repo = src["repo"]
+    pid = payload_id(src)
+    rel = get_release(repo, src.get("prereleases", False))
     assets = rel.get("assets", [])
-    asset = pick_asset(assets)
-    if not asset:
-        sys.exit("No encontré un octet-*.elf en la última release estable.")
-
+    asset = pick_asset(assets, src.get("asset"), src.get("exclude", []))
     version = rel["tag_name"]
     url = asset["browser_download_url"]
 
-    catalog = load_catalog()
-    current = next((p for p in catalog["payloads"] if p.get("id") == PAYLOAD_ID), None)
-    if current and current.get("version") == version and current.get("url") == url \
-            and current.get("checksum"):
-        print("Sin cambios: octet %s ya está en el catálogo." % version)
-        return
+    prev = existing.get(pid)
+    if prev and prev.get("version") == version and prev.get("url") == url and prev.get("checksum"):
+        digest = prev["checksum"]  # misma versión: no hace falta volver a descargar
+    else:
+        digest = hashlib.sha256(_open(url).read()).hexdigest()
+        wanted = expected_hash(assets, asset["name"])
+        if wanted and wanted != digest:
+            raise ValueError("el SHA-256 calculado (%s) no coincide con el publicado (%s)"
+                             % (digest, wanted))
 
-    data = _open(url).read()
-    digest = hashlib.sha256(data).hexdigest()
-    expected = sidecar_hash(assets, asset["name"])
-    if expected and expected != digest:
-        sys.exit("El SHA-256 calculado (%s) no coincide con el .sha256 de la release (%s)."
-                 % (digest, expected))
-
+    meta = api_json("/repos/%s" % repo)
     entry = {
-        "id": PAYLOAD_ID,
-        "name": "octet",
+        "id": pid,
+        "name": repo.split("/")[-1],
         "filename": asset["name"],
         "url": url,
-        "description": "8BitDo Ultimate 2C, 8BitDo USB Wireless Adapter 2 y otros mandos "
-                       "como DualSense virtuales en una PS5 con jailbreak.",
         "version": version,
         "last_update": (rel.get("published_at") or "")[:10],
-        "category": "Controllers",
         "checksum": digest,
-        "author": "sub0x00001",
-        "details_url": "https://raw.githubusercontent.com/%s/main/README.md" % UPSTREAM,
-        "source": "https://github.com/%s" % UPSTREAM,
+        "author": (meta.get("owner") or {}).get("login", ""),
+        "details_url": "https://raw.githubusercontent.com/%s/%s/README.md"
+                       % (repo, meta.get("default_branch", "main")),
+        "source": meta.get("html_url", "https://github.com/" + repo),
     }
+    if meta.get("description"):
+        entry["description"] = meta["description"]
+    for key in OVERRIDABLE:
+        if key in src:
+            entry[key] = src[key]
+    return entry
 
-    others = [p for p in catalog["payloads"] if p.get("id") != PAYLOAD_ID]
-    catalog["payloads"] = [entry] + others
-    with open(CATALOG_FILE, "w", encoding="utf-8") as f:
-        json.dump(catalog, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    print("Catálogo actualizado: octet %s (sha256 %s)" % (version, digest))
+
+def main():
+    with open(SOURCES_FILE, encoding="utf-8") as f:
+        config = json.load(f)
+    sources = config["payloads"]
+
+    ids = [payload_id(s) for s in sources]
+    dups = sorted({i for i in ids if ids.count(i) > 1})
+    if dups:
+        sys.exit("ids repetidos en sources.json: " + ", ".join(dups))
+
+    existing = load_existing()
+    entries, failures = [], 0
+    for src in sources:
+        repo, pid = src["repo"], payload_id(src)
+        try:
+            entry = build_entry(src, existing)
+            entries.append(entry)
+            print("OK   %-28s %s" % (repo, entry["version"]))
+        except Exception as exc:  # un repo roto no debe tumbar a los demás
+            failures += 1
+            print("::warning::%s: %s" % (repo, exc))
+            if pid in existing:  # conserva la entrada anterior
+                entries.append(existing[pid])
+
+    catalog = {"name": config.get("catalog_name", "Mis payloads"), "payloads": entries}
+    new = json.dumps(catalog, indent=2, ensure_ascii=False) + "\n"
+    try:
+        with open(CATALOG_FILE, encoding="utf-8") as f:
+            old = f.read()
+    except FileNotFoundError:
+        old = None
+    if new != old:
+        with open(CATALOG_FILE, "w", encoding="utf-8") as f:
+            f.write(new)
+        print("payloads.json actualizado (%d payloads)." % len(entries))
+    else:
+        print("Sin cambios.")
+    if failures:
+        sys.exit("%d repo(s) con problemas; revisa los avisos de arriba." % failures)
 
 
 if __name__ == "__main__":
