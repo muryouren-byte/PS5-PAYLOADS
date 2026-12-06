@@ -7,6 +7,12 @@
       "exclude": ["probe"],
       "category": "Controllers",
       "description": "8BitDo Ultimate 2C, 8BitDo USB Wireless Adapter 2 y otros mandos como DualSense virtuales en una PS5 con jailbreak."
+    },
+    {
+      "repo": "HSgod/ps5-fpsunlocker-gta6",
+      "id": "gtavi-fps-unlocker",
+      "name": "GTA VI FPS Unlocker",
+      "category": "Games"
     }
   ]
 }
