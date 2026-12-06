@@ -31,6 +31,21 @@
       "description": "ViceTuner - Unlock FPS/FrameGen/VRR LFC and explore Vice City in a different way on jailbroken PS5, better than ever before [.elf]",
       "category": "Games",
       "icon_key": "gtavi-fps-unlocker"
+    },
+    {
+      "id": "lpz-framegen",
+      "name": "LPZ Framegen",
+      "filename": "lpz_framegen.elf",
+      "url": "https://github.com/Lilpez/LPZ-Framegen/releases/download/v1.3.3/lpz_framegen.elf",
+      "version": "v1.3.3",
+      "last_update": "2026-12-03",
+      "checksum": "5eec7e41b02d955b07a0c2c146a424a6ba47f5770d4c8f8e2ed782cbdfada04b",
+      "author": "Lilpez",
+      "details_url": "https://raw.githubusercontent.com/Lilpez/LPZ-Framegen/main/README.md",
+      "source": "https://github.com/Lilpez/LPZ-Framegen",
+      "description": "Frame generation for PPSA38500 on a jailbroken PS5: 30 -> 60 FPS with MihawkGen + Guard and Lossless Scaling!",
+      "category": "Games",
+      "icon_key": "lpz-framegen"
     }
   ]
 }
