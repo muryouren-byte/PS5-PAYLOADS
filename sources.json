@@ -1,0 +1,12 @@
+{
+  "catalog_name": "Mis payloads",
+  "payloads": [
+    {
+      "repo": "sub0x00001/octet",
+      "id": "octet",
+      "exclude": ["probe"],
+      "category": "Controllers",
+      "description": "8BitDo Ultimate 2C, 8BitDo USB Wireless Adapter 2 y otros mandos como DualSense virtuales en una PS5 con jailbreak."
+    }
+  ]
+}
