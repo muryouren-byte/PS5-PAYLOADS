@@ -6,14 +6,14 @@
       "name": "octet",
       "filename": "octet-2.2.0.elf",
       "url": "https://github.com/sub0x00001/octet/releases/download/v2.2.0/octet-2.2.0.elf",
-      "description": "8BitDo Ultimate 2C, 8BitDo USB Wireless Adapter 2 y otros mandos como DualSense virtuales en una PS5 con jailbreak.",
       "version": "v2.2.0",
       "last_update": "2026-12-03",
-      "category": "Controllers",
       "checksum": "0a05fab160a53cc19e7e46e1f365eec55c38ae9f8019159091787b75d7722562",
       "author": "sub0x00001",
       "details_url": "https://raw.githubusercontent.com/sub0x00001/octet/main/README.md",
-      "source": "https://github.com/sub0x00001/octet"
+      "source": "https://github.com/sub0x00001/octet",
+      "description": "8BitDo Ultimate 2C, 8BitDo USB Wireless Adapter 2 y otros mandos como DualSense virtuales en una PS5 con jailbreak.",
+      "category": "Controllers"
     }
   ]
 }
