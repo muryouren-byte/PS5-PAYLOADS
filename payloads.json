@@ -1,5 +1,6 @@
 {
   "name": "Mis payloads",
+  "icons_url": "icons.json",
   "payloads": [
     {
       "id": "octet",
@@ -13,7 +14,8 @@
       "details_url": "https://raw.githubusercontent.com/sub0x00001/octet/main/README.md",
       "source": "https://github.com/sub0x00001/octet",
       "description": "8BitDo Ultimate 2C, 8BitDo USB Wireless Adapter 2 y otros mandos como DualSense virtuales en una PS5 con jailbreak.",
-      "category": "Controllers"
+      "category": "Controllers",
+      "icon_key": "octet"
     },
     {
       "id": "gtavi-fps-unlocker",
@@ -27,7 +29,8 @@
       "details_url": "https://raw.githubusercontent.com/HSgod/ps5-fpsunlocker-gta6/main/README.md",
       "source": "https://github.com/HSgod/ps5-fpsunlocker-gta6",
       "description": "ViceTuner - Unlock FPS/FrameGen/VRR LFC and explore Vice City in a different way on jailbroken PS5, better than ever before [.elf]",
-      "category": "Games"
+      "category": "Games",
+      "icon_key": "gtavi-fps-unlocker"
     }
   ]
 }
