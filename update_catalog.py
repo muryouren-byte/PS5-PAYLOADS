@@ -293,34 +293,87 @@ def build_entry(src, existing):
 
 
 # --- avisos por Discord ---------------------------------------------------
+# Límites de Discord: 4096 caracteres por embed, 6000 entre todos los embeds de un mensaje
+# y 10 embeds por mensaje. Dejamos margen en los tres.
+NOTES_CHUNK = 3800     # tamaño máximo de cada trozo de las notas
+NOTES_MAX = 12000      # tope por payload (3-4 trozos); el resto se lee en la release
+MSG_CHARS = 5500       # texto total de embeds por mensaje
+
+
+def split_notes(text, limit):
+    """Parte las notas en trozos que quepan en un embed, cortando por párrafos o líneas
+    y cerrando/reabriendo los bloques de código ``` que queden partidos."""
+    chunks = []
+    while len(text) > limit:
+        cut = -1
+        for sep in ("\n\n", "\n", " "):
+            cut = text.rfind(sep, 0, limit)
+            if cut >= limit // 2:
+                break
+        if cut < limit // 2:
+            cut = limit
+        chunks.append(text[:cut].rstrip())
+        text = text[cut:].lstrip("\n ")
+    chunks.append(text)
+    fixed, reopen = [], False
+    for chunk in chunks:
+        if reopen:
+            chunk = "```\n" + chunk
+        reopen = chunk.count("```") % 2 == 1
+        if reopen:
+            chunk += "\n```"
+        fixed.append(chunk)
+    return fixed
+
+
 def build_discord_messages(data):
-    """Convierte las novedades en mensajes de webhook (máx. 10 embeds por mensaje)."""
+    """Convierte las novedades en mensajes de webhook. Las notas se muestran completas
+    (repartidas en varios embeds/mensajes si hace falta); la mención va primero."""
     cfg = data.get("notify", {}) or {}
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    footer = {"text": data.get("catalog_name", "Catálogo de payloads")}
     embeds = []
     for up in data.get("updates", []):
         old, new = up.get("old_version", ""), up.get("new_version", "")
-        text = "`%s` → `%s`" % (old, new) if old and old != new \
+        header = "`%s` → `%s`" % (old, new) if old and old != new \
             else "Archivo recompilado (`%s`)." % new
         notes = (up.get("notes") or "").strip()
-        if notes:
-            text += "\n\n" + (notes[:400].rstrip() + "…" if len(notes) > 400 else notes)
-        embeds.append({"title": "%s actualizado" % up["name"], "url": up.get("url"),
-                       "description": text, "color": 0x5865F2,
-                       "footer": {"text": data.get("catalog_name", "Catálogo de payloads")},
-                       "timestamp": now})
+        if len(notes) > NOTES_MAX:
+            notes = notes[:NOTES_MAX].rstrip() + "\n\n… *(notas completas en la release)*"
+        chunks = split_notes(notes, NOTES_CHUNK) if notes else [""]
+        for i, chunk in enumerate(chunks):
+            if i == 0:
+                embed = {"title": "%s actualizado" % up["name"], "url": up.get("url"),
+                         "description": header + ("\n\n" + chunk if chunk else ""),
+                         "color": 0x5865F2, "footer": footer, "timestamp": now}
+            else:  # continuación de las notas: mismo color para que se lea como un bloque
+                embed = {"title": "%s — continuación" % up["name"], "url": up.get("url"),
+                         "description": chunk, "color": 0x5865F2}
+            embeds.append(embed)
+
+    groups, cur, size = [], [], 0   # reparte los embeds respetando los límites por mensaje
+    for embed in embeds:
+        n = len(embed["title"]) + len(embed["description"]) + len(embed.get("footer", {}).get("text", ""))
+        if cur and (len(cur) == 10 or size + n > MSG_CHARS):
+            groups.append(cur)
+            cur, size = [], 0
+        cur.append(embed)
+        size += n
+    if cur:
+        groups.append(cur)
+
     mention = cfg.get("mention", "")
     allowed = {"parse": [],  # solo se avisa a lo que TÚ pongas en "mention"
                "roles": re.findall(r"<@&(\d+)>", mention),
                "users": re.findall(r"<@!?(\d+)>", mention)}
     messages = []
-    for i in range(0, len(embeds), 10):
-        msg = {"embeds": embeds[i:i + 10], "allowed_mentions": allowed}
+    for i, group in enumerate(groups):
+        msg = {"embeds": group, "allowed_mentions": allowed}
         if cfg.get("username"):
             msg["username"] = cfg["username"]
         if cfg.get("avatar_url"):
             msg["avatar_url"] = cfg["avatar_url"]
-        if mention and i == 0:
+        if mention and i == 0:  # la mención es lo primero del primer mensaje
             msg["content"] = mention
         messages.append(msg)
     return messages
@@ -368,8 +421,8 @@ def notify(test=False):
             sys.exit("Discord rechazó el aviso (HTTP %s)." % exc.code)
         except Exception as exc:
             sys.exit("No pude contactar con Discord (%s)." % type(exc).__name__)
-        sent += len(msg["embeds"])
-    print("Avisos enviados a Discord: %d." % sent)
+        sent += 1
+    print("Avisos enviados a Discord: %d mensaje(s)." % sent)
 
 
 def main():
