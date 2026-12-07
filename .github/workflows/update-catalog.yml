@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 */6 * * *"   # cada 6 horas
   workflow_dispatch:          # también se puede lanzar a mano
+    inputs:
+      test_discord:
+        description: "Solo enviar un aviso de PRUEBA a Discord (no toca el catálogo)"
+        type: boolean
+        default: false
   push:
     paths:                    # al añadir un repo a sources.json se procesa al momento
       - sources.json
@@ -22,16 +27,27 @@ jobs:
         with:
           python-version: "3.x"
 
+      # ---- Modo prueba: Actions > Update payload catalog > Run workflow > marcar la casilla ----
+      - name: Aviso de PRUEBA a Discord
+        if: ${{ inputs.test_discord }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python update_catalog.py --test-notify
+
+      # ---- Modo normal (todo lo de abajo se salta cuando es una prueba) ----
       - name: Instalar Pillow (para los iconos)
+        if: ${{ !inputs.test_discord }}
         run: python -m pip install --quiet pillow
 
       - name: Regenerar payloads.json e icons.json
+        if: ${{ !inputs.test_discord }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python update_catalog.py
 
       - name: Guardar cambios
-        if: ${{ !cancelled() }}   # guarda lo que sí funcionó aunque otro repo falle
+        id: save
+        if: ${{ !cancelled() && !inputs.test_discord }}   # guarda lo que sí funcionó aunque otro repo falle
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -42,3 +58,11 @@ jobs:
             git commit -m "Update payload catalog"
             git push
           fi
+
+      # Solo avisa si los cambios ya quedaron guardados en el repo (así no hay avisos repetidos).
+      # El webhook vive en Settings > Secrets and variables > Actions, NUNCA en el código.
+      - name: Avisar por Discord
+        if: ${{ !cancelled() && !inputs.test_discord && steps.save.conclusion == 'success' }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python update_catalog.py --notify
