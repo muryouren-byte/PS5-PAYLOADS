@@ -1,5 +1,8 @@
 {
   "catalog_name": "Mis payloads",
+  "notify": {
+    "mention": "<@&1270138189717442560>"
+  },
   "payloads": [
     {
       "repo": "sub0x00001/octet",
