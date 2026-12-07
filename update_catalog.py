@@ -11,16 +11,25 @@ Por cada repo:
     Lo reduce a un cuadrado de hasta 128x128 que quepa en el límite de 12,288
     caracteres que impone Payload Manager.
 
+Avisos por Discord (opcional):
+  python update_catalog.py            genera el catálogo y apunta las novedades en updates.json
+  python update_catalog.py --notify   envía esas novedades al webhook guardado en la variable
+                                      de entorno DISCORD_WEBHOOK_URL (secreto de GitHub Actions)
+  python update_catalog.py --test-notify   envía un aviso de PRUEBA (no toca el catálogo)
+Solo se avisa de payloads que YA estaban en el catálogo y cambiaron de versión.
+
 Requiere Python 3 y (para los iconos) Pillow. Sin Pillow funciona igual, solo
 que sin generar iconos nuevos.
 """
 import base64
+import datetime
 import hashlib
 import io
 import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -32,7 +41,10 @@ except ImportError:  # los iconos son opcionales
 SOURCES_FILE = "sources.json"
 CATALOG_FILE = "payloads.json"
 ICONS_FILE = "icons.json"
+UPDATES_FILE = "updates.json"   # novedades de esta ejecución (no se sube al repo)
 API = "https://api.github.com"
+WEBHOOK_PREFIXES = ("https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/",
+                    "https://ptb.discord.com/api/webhooks/", "https://canary.discord.com/api/webhooks/")
 HEX64 = re.compile(r"\b[0-9a-fA-F]{64}\b")
 # Campos del catálogo que se pueden fijar a mano desde sources.json
 OVERRIDABLE = ("name", "description", "category", "author", "details_url", "source")
@@ -237,7 +249,7 @@ def load_existing():
 
 
 def build_entry(src, existing):
-    """Devuelve (entrada, meta del repo, ¿es nueva versión?)."""
+    """Devuelve (entrada, meta del repo, ¿es nueva versión?, release de GitHub)."""
     repo = src["repo"]
     pid = payload_id(src)
     rel = get_release(repo, src.get("prereleases", False))
@@ -277,7 +289,87 @@ def build_entry(src, existing):
     for key in OVERRIDABLE:
         if key in src:
             entry[key] = src[key]
-    return entry, meta, changed
+    return entry, meta, changed, rel
+
+
+# --- avisos por Discord ---------------------------------------------------
+def build_discord_messages(data):
+    """Convierte las novedades en mensajes de webhook (máx. 10 embeds por mensaje)."""
+    cfg = data.get("notify", {}) or {}
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    embeds = []
+    for up in data.get("updates", []):
+        old, new = up.get("old_version", ""), up.get("new_version", "")
+        text = "`%s` → `%s`" % (old, new) if old and old != new \
+            else "Archivo recompilado (`%s`)." % new
+        notes = (up.get("notes") or "").strip()
+        if notes:
+            text += "\n\n" + (notes[:400].rstrip() + "…" if len(notes) > 400 else notes)
+        embeds.append({"title": "%s actualizado" % up["name"], "url": up.get("url"),
+                       "description": text, "color": 0x5865F2,
+                       "footer": {"text": data.get("catalog_name", "Catálogo de payloads")},
+                       "timestamp": now})
+    mention = cfg.get("mention", "")
+    allowed = {"parse": [],  # solo se avisa a lo que TÚ pongas en "mention"
+               "roles": re.findall(r"<@&(\d+)>", mention),
+               "users": re.findall(r"<@!?(\d+)>", mention)}
+    messages = []
+    for i in range(0, len(embeds), 10):
+        msg = {"embeds": embeds[i:i + 10], "allowed_mentions": allowed}
+        if cfg.get("username"):
+            msg["username"] = cfg["username"]
+        if cfg.get("avatar_url"):
+            msg["avatar_url"] = cfg["avatar_url"]
+        if mention and i == 0:
+            msg["content"] = mention
+        messages.append(msg)
+    return messages
+
+
+def notify(test=False):
+    webhook = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
+    if not webhook:
+        if test:  # en una prueba, que falle con ruido: un "verde" sin enviar nada engaña
+            sys.exit("DISCORD_WEBHOOK_URL no está definido: crea el secreto en Settings > "
+                     "Secrets and variables > Actions.")
+        print("DISCORD_WEBHOOK_URL no está definido: no se envían avisos.")
+        return
+    if not webhook.startswith(WEBHOOK_PREFIXES):
+        sys.exit("DISCORD_WEBHOOK_URL no parece un webhook de Discord.")  # no se muestra el valor
+    if test:
+        config = _load_json(SOURCES_FILE) or {}
+        repo = os.environ.get("GITHUB_REPOSITORY", "")
+        data = {
+            "catalog_name": config.get("catalog_name", "Catálogo de payloads"),
+            "notify": config.get("notify", {}),  # mismo nombre, avatar y mención que un aviso real
+            "updates": [{
+                "id": "prueba",
+                "name": "[PRUEBA] Payload de ejemplo",
+                "old_version": "v1.0",
+                "new_version": "v1.1",
+                "url": "https://github.com/" + repo if repo else "https://github.com",
+                "notes": "Si ves este mensaje, el webhook, el formato y la mención funcionan. "
+                         "No es una actualización real.",
+            }],
+        }
+    else:
+        data = _load_json(UPDATES_FILE) or {}
+        if not data.get("updates"):
+            print("Sin novedades que avisar.")
+            return
+    sent = 0
+    for msg in build_discord_messages(data):
+        req = urllib.request.Request(
+            webhook, data=json.dumps(msg).encode("utf-8"), method="POST",
+            headers={"Content-Type": "application/json", "User-Agent": "payload-catalog-updater"})
+        try:
+            urllib.request.urlopen(req, timeout=30).close()
+        except urllib.error.HTTPError as exc:
+            sys.exit("Discord rechazó el aviso (HTTP %s)." % exc.code)
+        except Exception as exc:
+            sys.exit("No pude contactar con Discord (%s)." % type(exc).__name__)
+        sent += len(msg["embeds"])
+    print("Avisos enviados a Discord: %d." % sent)
 
 
 def main():
@@ -295,11 +387,11 @@ def main():
     if Image is None:
         print("::warning::Pillow no está instalado: no se generarán iconos nuevos.")
 
-    entries, icons, failures = [], {}, 0
+    entries, icons, updates, failures = [], {}, [], 0
     for src in sources:
         repo, pid = src["repo"], payload_id(src)
         try:
-            entry, meta, changed = build_entry(src, existing)
+            entry, meta, changed, rel = build_entry(src, existing)
         except Exception as exc:  # un repo roto no debe tumbar a los demás
             failures += 1
             print("::warning::%s: %s" % (repo, exc))
@@ -308,6 +400,19 @@ def main():
                 if pid in old_icons:
                     icons[pid] = old_icons[pid]
             continue
+
+        prev = existing.get(pid)
+        if prev and (prev.get("version") != entry["version"]
+                     or prev.get("checksum") != entry["checksum"]):
+            updates.append({
+                "id": pid,
+                "name": entry["name"],
+                "old_version": prev.get("version", ""),
+                "new_version": entry["version"],
+                "filename": entry["filename"],
+                "url": rel.get("html_url") or entry["source"],
+                "notes": (rel.get("body") or "").strip(),
+            })
 
         origin = ""
         if src.get("icon") is not False:  # "icon": false desactiva el icono de este payload
@@ -348,9 +453,19 @@ def main():
             print("%s actualizado." % path)
         else:
             print("%s sin cambios." % path)
+    with open(UPDATES_FILE, "w", encoding="utf-8") as f:  # se reescribe siempre: nada rancio
+        json.dump({"catalog_name": catalog["name"], "notify": config.get("notify", {}),
+                   "updates": updates}, f, ensure_ascii=False, indent=2)
+    if updates:
+        print("Novedades detectadas: %s" % ", ".join(u["name"] for u in updates))
     if failures:
         sys.exit("%d repo(s) con problemas; revisa los avisos de arriba." % failures)
 
 
 if __name__ == "__main__":
-    main()
+    if "--test-notify" in sys.argv[1:]:
+        notify(test=True)
+    elif "--notify" in sys.argv[1:]:
+        notify()
+    else:
+        main()
