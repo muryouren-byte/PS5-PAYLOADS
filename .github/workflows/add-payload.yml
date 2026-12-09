@@ -1,0 +1,75 @@
+name: Add payload source
+
+# Añade repos a sources.json con solo pegar su link, sin editar JSON a mano.
+#   · Desde un issue:  New issue > plantilla "Añadir payload" > pega el link > Submit
+#   · Desde Actions:   Add payload source > Run workflow > pega el link
+# Al terminar, guarda sources.json y lanza el workflow que regenera el catálogo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Link del repo (o dueño/repo). Opciones con ';' -> asset=regex ; exclude=texto ; category=Games ; id=mi-id"
+        required: true
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+# Misma cola que update-catalog.yml: nunca escriben en el repo a la vez.
+concurrency:
+  group: catalog-writes
+  cancel-in-progress: false
+
+jobs:
+  add:
+    # Cualquiera puede abrir un issue en un repo público: solo se procesan los del DUEÑO del repo
+    # y cuyo título empieza por "add". Lanzarlo a mano desde Actions ya exige permiso de escritura.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+          (github.event.issue.author_association == 'OWNER' &&
+           startsWith(github.event.issue.title, 'add')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar y añadir a sources.json
+        id: add
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # El texto del issue llega por variables de entorno, nunca dentro del script.
+          INPUT_REPO: ${{ inputs.repo }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: python3 add_source.py
+
+      - name: Guardar sources.json y regenerar el catálogo
+        if: ${{ steps.add.outputs.added > 0 }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sources.json
+          git commit -m "Add payload source(s)"
+          git pull --rebase
+          git push
+          # Un push hecho con el token del workflow NO dispara otros workflows;
+          # por eso se lanza el de actualización de forma explícita.
+          gh workflow run update-catalog.yml
+
+      - name: Responder en el issue
+        if: ${{ always() && github.event_name == 'issues' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ADDED: ${{ steps.add.outputs.added }}
+        run: |
+          [ -f add_result.md ] || echo "No pude procesar la petición; revisa el registro del workflow." > add_result.md
+          gh issue comment "$ISSUE_NUMBER" --body-file add_result.md
+          if [ "${ADDED:-0}" -gt 0 ]; then
+            gh issue close "$ISSUE_NUMBER" --reason completed
+          fi
