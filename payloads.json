@@ -46,6 +46,20 @@
       "description": "Frame generation for PPSA38500 on a jailbroken PS5: 30 -> 60 FPS with MihawkGen + Guard and Lossless Scaling!",
       "category": "Games",
       "icon_key": "lpz-framegen"
+    },
+    {
+      "id": "nexhen",
+      "name": "nexHEN",
+      "filename": "nexHEN-PS5.elf",
+      "url": "https://github.com/ItsJokerZz/nexHEN/releases/download/v1.00/nexHEN-PS5.elf",
+      "version": "v1.00",
+      "last_update": "2026-12-08",
+      "checksum": "197bf3959d973f1b159c1b3acb9f00dd98e0657864d4c19a592304fd994077b0",
+      "author": "ItsJokerZz",
+      "details_url": "https://raw.githubusercontent.com/ItsJokerZz/nexHEN/main/README.md",
+      "source": "https://github.com/ItsJokerZz/nexHEN",
+      "description": "A homebrew enabler for PS4 and PS5 with various features built from the ground up thanks to open source projects.",
+      "icon_key": "nexhen"
     }
   ]
 }
