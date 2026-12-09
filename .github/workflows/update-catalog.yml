@@ -17,6 +17,11 @@ on:
 permissions:
   contents: write
 
+# Misma cola que add-payload.yml: nunca escriben en el repo a la vez.
+concurrency:
+  group: catalog-writes
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
