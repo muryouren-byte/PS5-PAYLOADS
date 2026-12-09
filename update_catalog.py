@@ -7,7 +7,7 @@ Por cada repo:
   - localiza el .elf, calcula su SHA-256 y, si la release publica un .sha256 o
     un SHA256SUMS, comprueba que coincida,
   - busca un icono: 1) la ruta "icon" de sources.json, 2) una imagen llamada
-    icon/icon0/logo/banner en el repo, 3) el avatar del dueño del repo.
+    icon0/logo/banner/icon en el repo, 3) el avatar del dueño del repo.
     Lo reduce a un cuadrado de hasta 128x128 que quepa en el límite de 12,288
     caracteres que impone Payload Manager.
 
@@ -54,8 +54,8 @@ MAX_ICON_CHARS = 12288          # límite de Payload Manager por icono (data URI
 MAX_DOWNLOAD = 5_000_000        # no descargar imágenes de más de 5 MB
 SIZES = (128, 112, 96, 80, 64)
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".svg")
-NAME_RE = re.compile(r"(?:^|[^a-z])(icon0|icon|logo|banner)(?:[^a-z]|$)")
-NAME_RANK = {"icon0": 0, "icon": 1, "logo": 2, "banner": 3}
+NAME_RE = re.compile(r"(?:^|[^a-z])(icon0|logo|banner|icon)(?:[^a-z]|$)")
+NAME_RANK = {"icon0": 0, "logo": 0, "banner": 1, "icon": 2}
 SKIP_DIRS = {"node_modules", "test", "tests", "screenshots", "vendor", "third_party"}
 JPEG_BG = (40, 40, 40)          # fondo si hay que pasar a JPEG (no admite transparencia)
 
@@ -142,8 +142,17 @@ def find_icon_path(tree):
         m = NAME_RE.search(stem)
         if not m:
             continue
-        rank = (NAME_RANK[m.group(1)], 0 if "assets" in parts[:-1] else 1,
-                len(parts), item["path"])
+        matched = m.group(1)
+        exact_stem = 0 if stem == matched else 1
+        in_icons_dir = 1 if "icons" in parts[:-1] else 0
+        rank = (
+            NAME_RANK[matched],
+            exact_stem,
+            in_icons_dir,
+            0 if "assets" in parts[:-1] else 1,
+            len(parts),
+            item["path"],
+        )
         if best is None or rank < best[0]:
             best = (rank, item["path"])
     return best[1] if best else None
