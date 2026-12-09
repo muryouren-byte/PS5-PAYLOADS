@@ -22,6 +22,11 @@
       "id": "lpz-framegen",
       "name": "LPZ Framegen",
       "category": "Games"
+    },
+    {
+      "repo": "ItsJokerZz/nexHEN",
+      "id": "nexhen",
+      "asset": "PS5.elf"
     }
   ]
 }
