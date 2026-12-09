@@ -5,12 +5,13 @@ title: "add: "
 labels: ""
 ---
 
-<!--
-Pega el link del repo en el título, después de "add: ", o aquí abajo.
+**Link del repo:** pégalo en el título, justo después de `add: `.
 
-Solo si hace falta, añade una línea por opción (sin los signos de comentario):
-asset: nexHEN-PS5\.elf$     -> cuando la release trae varios .elf
-exclude: probe              -> palabras a descartar entre los .elf
-category: Games             -> categoría en Payload Manager
-id: mi-id                   -> id estable (por defecto, el nombre del repo)
--->
+**Opciones (opcional).** Solo si hacen falta: escribe el valor al final de la línea correspondiente. Las líneas que dejes vacías se ignoran.
+
+asset:
+exclude:
+category:
+id:
+
+Para nexHEN, por ejemplo, rellena la línea asset con `PS5.elf$` para quedarte con el archivo de PS5.
