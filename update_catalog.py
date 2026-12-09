@@ -91,7 +91,11 @@ def get_release(repo, prereleases):
     raise ValueError("el repo no tiene releases")
 
 
+SIDECAR_SUFFIXES = (".sha256", ".sha512", ".md5", ".sig", ".asc", ".txt")  # nunca son el payload
+
+
 def pick_asset(assets, pattern, exclude):
+    assets = [a for a in assets if not a["name"].lower().endswith(SIDECAR_SUFFIXES)]
     if pattern:
         rx = re.compile(pattern)
         cands = [a for a in assets if rx.search(a["name"])]
