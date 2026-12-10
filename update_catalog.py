@@ -7,7 +7,7 @@ Por cada repo:
   - localiza el .elf, calcula su SHA-256 y, si la release publica un .sha256 o
     un SHA256SUMS, comprueba que coincida,
   - busca un icono: 1) la ruta "icon" de sources.json, 2) una imagen llamada
-    icon0/logo/banner/icon en el repo, 3) el avatar del dueño del repo.
+    icon/icon0/logo/banner en el repo, 3) el avatar del dueño del repo.
     Lo reduce a un cuadrado de hasta 128x128 que quepa en el límite de 12,288
     caracteres que impone Payload Manager.
 
@@ -17,6 +17,9 @@ Avisos por Discord (opcional):
                                       de entorno DISCORD_WEBHOOK_URL (secreto de GitHub Actions)
   python update_catalog.py --test-notify   envía un aviso de PRUEBA (no toca el catálogo)
 Solo se avisa de payloads que YA estaban en el catálogo y cambiaron de versión.
+
+Los iconos se generan una vez por versión; para rehacerlos antes (por ejemplo tras cambiar la
+ruta "icon" en sources.json) usa la casilla "Regenerar iconos" del workflow (REFRESH_ICONS=true).
 
 Requiere Python 3 y (para los iconos) Pillow. Sin Pillow funciona igual, solo
 que sin generar iconos nuevos.
@@ -54,8 +57,11 @@ MAX_ICON_CHARS = 12288          # límite de Payload Manager por icono (data URI
 MAX_DOWNLOAD = 5_000_000        # no descargar imágenes de más de 5 MB
 SIZES = (128, 112, 96, 80, 64)
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".svg")
-NAME_RE = re.compile(r"(?:^|[^a-z])(icon0|logo|banner|icon)(?:[^a-z]|$)")
-NAME_RANK = {"icon0": 0, "logo": 0, "banner": 1, "icon": 2}
+NAME_RE = re.compile(r"(?:^|[^a-z])(icon0|icon|logo|banner)(?:[^a-z]|$)")
+NAME_RANK = {"icon0": 0, "icon": 1, "logo": 2, "banner": 3}
+# Nombre "limpio": logo, icon, app-icon, logo_512, icon-128x128... (sin palabras extra detrás).
+# Así se distingue el logo real de los iconos de interfaz como icon_about o icon_download.
+STRONG_RE = re.compile(r"^(?:[a-z0-9]+[-_.])*(icon0|icon|logo|banner)(?:[-_.]?\d+(?:x\d+)?)?$")
 SKIP_DIRS = {"node_modules", "test", "tests", "screenshots", "vendor", "third_party"}
 JPEG_BG = (40, 40, 40)          # fondo si hay que pasar a JPEG (no admite transparencia)
 
@@ -130,7 +136,7 @@ def expected_hash(assets, name):
 
 # --- iconos: búsqueda y conversión ---------------------------------------
 def find_icon_path(tree):
-    """Elige en el árbol del repo la imagen que más parece un icono o banner."""
+    """Elige en el árbol del repo la imagen que más parece el logo del proyecto."""
     best = None
     for item in tree:
         if item.get("type") != "blob" or item.get("size", 0) > MAX_DOWNLOAD:
@@ -139,20 +145,14 @@ def find_icon_path(tree):
         stem, dot, ext = parts[-1].rpartition(".")
         if not dot or "." + ext not in IMG_EXT or SKIP_DIRS.intersection(parts[:-1]):
             continue
-        m = NAME_RE.search(stem)
+        strong = STRONG_RE.match(stem)
+        m = strong or NAME_RE.search(stem)
         if not m:
             continue
-        matched = m.group(1)
-        exact_stem = 0 if stem == matched else 1
-        in_icons_dir = 1 if "icons" in parts[:-1] else 0
-        rank = (
-            NAME_RANK[matched],
-            exact_stem,
-            in_icons_dir,
-            0 if "assets" in parts[:-1] else 1,
-            len(parts),
-            item["path"],
-        )
+        if not strong and m.group(1) in ("icon", "icon0"):
+            continue  # icon_about, icon_download...: iconos de la interfaz, no el logo
+        rank = (0 if strong else 1, NAME_RANK[m.group(1)], 0 if "assets" in parts[:-1] else 1,
+                len(parts), item["path"])
         if best is None or rank < best[0]:
             best = (rank, item["path"])
     return best[1] if best else None
@@ -450,6 +450,9 @@ def main():
 
     existing = load_existing()
     old_icons = (_load_json(ICONS_FILE) or {}).get("icons", {})
+    # REFRESH_ICONS=true (casilla del workflow): vuelve a buscar TODOS los iconos aunque no haya
+    # versión nueva. Si algún icono falla, se conserva el que ya había.
+    refresh_icons = os.environ.get("REFRESH_ICONS", "").strip().lower() == "true"
     if Image is None:
         print("::warning::Pillow no está instalado: no se generarán iconos nuevos.")
 
@@ -482,7 +485,7 @@ def main():
 
         origin = ""
         if src.get("icon") is not False:  # "icon": false desactiva el icono de este payload
-            if pid in old_icons and not changed:
+            if pid in old_icons and not changed and not refresh_icons:
                 icons[pid] = old_icons[pid]           # sin novedades: se reutiliza
             elif Image is not None:
                 uri, origin = make_icon(src, meta, repo)
