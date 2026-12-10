@@ -18,6 +18,8 @@ Avisos por Discord (opcional):
   python update_catalog.py --test-notify   envía un aviso de PRUEBA (no toca el catálogo)
 Solo se avisa de payloads que YA estaban en el catálogo y cambiaron de versión.
 
+En los avisos de Discord el icono del payload (el de icons.json) se muestra como miniatura; se puede
+desactivar con "notify": {"icons": false} en sources.json.
 Los iconos se generan una vez por versión; para rehacerlos antes (por ejemplo tras cambiar la
 ruta "icon" en sources.json) usa la casilla "Regenerar iconos" del workflow (REFRESH_ICONS=true).
 
@@ -35,6 +37,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 try:
     from PIL import Image
@@ -339,10 +342,41 @@ def split_notes(text, limit):
     return fixed
 
 
-def build_discord_messages(data):
+ICON_MIMES = {"image/png": ".png", "image/jpeg": ".jpg"}  # Discord no muestra SVG como miniatura
+
+
+def decode_icon(uri):
+    """data URI de icons.json -> (mime, bytes), o None si no es un PNG/JPEG válido."""
+    m = re.match(r"^data:(image/[a-z+]+);base64,(.+)$", uri or "", re.S)
+    if not m or m.group(1) not in ICON_MIMES:
+        return None
+    try:
+        return m.group(1), base64.b64decode(m.group(2), validate=True)
+    except ValueError:
+        return None
+
+
+def encode_multipart(payload, files):
+    """Cuerpo multipart/form-data para enviar el mensaje junto con sus imágenes adjuntas."""
+    boundary = "catalog" + uuid.uuid4().hex
+    body = ("--%s\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n"
+            "Content-Type: application/json\r\n\r\n" % boundary).encode("utf-8")
+    body += json.dumps(payload).encode("utf-8") + b"\r\n"
+    for i, (name, mime, data) in enumerate(files):
+        body += ("--%s\r\nContent-Disposition: form-data; name=\"files[%d]\"; filename=\"%s\"\r\n"
+                 "Content-Type: %s\r\n\r\n" % (boundary, i, name, mime)).encode("utf-8")
+        body += data + b"\r\n"
+    body += ("--%s--\r\n" % boundary).encode("utf-8")
+    return body, "multipart/form-data; boundary=" + boundary
+
+
+def build_discord_messages(data, icons=None):
     """Convierte las novedades en mensajes de webhook. Las notas se muestran completas
-    (repartidas en varios embeds/mensajes si hace falta); la mención va primero."""
+    (repartidas en varios embeds/mensajes si hace falta); la mención va primero.
+    Si hay icono del payload, va como miniatura adjunta (clave privada "_files" de cada mensaje)."""
     cfg = data.get("notify", {}) or {}
+    icons = (icons or {}) if cfg.get("icons", True) else {}
+    files = {}  # nombre de archivo -> (mime, bytes)
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     footer = {"text": data.get("catalog_name", "Catálogo de payloads")}
     embeds = []
@@ -354,11 +388,18 @@ def build_discord_messages(data):
         if len(notes) > NOTES_MAX:
             notes = notes[:NOTES_MAX].rstrip() + "\n\n… *(notas completas en la release)*"
         chunks = split_notes(notes, NOTES_CHUNK) if notes else [""]
+        icon = decode_icon(icons.get(up.get("id")))
+        thumb = None
+        if icon:
+            thumb = slug(str(up["id"])) + ICON_MIMES[icon[0]]
+            files[thumb] = icon
         for i, chunk in enumerate(chunks):
             if i == 0:
                 embed = {"title": "%s actualizado" % up["name"], "url": up.get("url"),
                          "description": header + ("\n\n" + chunk if chunk else ""),
                          "color": 0x5865F2, "footer": footer, "timestamp": now}
+                if thumb:
+                    embed["thumbnail"] = {"url": "attachment://" + thumb}
             else:  # continuación de las notas: mismo color para que se lea como un bloque
                 embed = {"title": "%s — continuación" % up["name"], "url": up.get("url"),
                          "description": chunk, "color": 0x5865F2}
@@ -388,6 +429,9 @@ def build_discord_messages(data):
             msg["avatar_url"] = cfg["avatar_url"]
         if mention and i == 0:  # la mención es lo primero del primer mensaje
             msg["content"] = mention
+        names = [e["thumbnail"]["url"][len("attachment://"):] for e in group if "thumbnail" in e]
+        if names:
+            msg["_files"] = [(n,) + files[n] for n in names]
         messages.append(msg)
     return messages
 
@@ -402,6 +446,7 @@ def notify(test=False):
         return
     if not webhook.startswith(WEBHOOK_PREFIXES):
         sys.exit("DISCORD_WEBHOOK_URL no parece un webhook de Discord.")  # no se muestra el valor
+    icons = (_load_json(ICONS_FILE) or {}).get("icons", {})
     if test:
         config = _load_json(SOURCES_FILE) or {}
         repo = os.environ.get("GITHUB_REPOSITORY", "")
@@ -409,7 +454,7 @@ def notify(test=False):
             "catalog_name": config.get("catalog_name", "Catálogo de payloads"),
             "notify": config.get("notify", {}),  # mismo nombre, avatar y mención que un aviso real
             "updates": [{
-                "id": "prueba",
+                "id": next(iter(icons), "prueba"),  # usa el primer icono del catálogo para verlo en la prueba
                 "name": "[PRUEBA] Payload de ejemplo",
                 "old_version": "v1.0",
                 "new_version": "v1.1",
@@ -424,10 +469,15 @@ def notify(test=False):
             print("Sin novedades que avisar.")
             return
     sent = 0
-    for msg in build_discord_messages(data):
+    for msg in build_discord_messages(data, icons):
+        attached = msg.pop("_files", [])
+        if attached:
+            body, ctype = encode_multipart(msg, attached)
+        else:
+            body, ctype = json.dumps(msg).encode("utf-8"), "application/json"
         req = urllib.request.Request(
-            webhook, data=json.dumps(msg).encode("utf-8"), method="POST",
-            headers={"Content-Type": "application/json", "User-Agent": "payload-catalog-updater"})
+            webhook, data=body, method="POST",
+            headers={"Content-Type": ctype, "User-Agent": "payload-catalog-updater"})
         try:
             urllib.request.urlopen(req, timeout=30).close()
         except urllib.error.HTTPError as exc:
