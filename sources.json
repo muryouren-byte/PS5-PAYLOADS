@@ -27,6 +27,10 @@
       "repo": "ItsJokerZz/nexHEN",
       "id": "nexhen",
       "asset": "PS5.elf"
+    },
+    {
+      "repo": "knutwurst/ps5-patchdl",
+      "id": "ps5-patchdl"
     }
   ]
 }
