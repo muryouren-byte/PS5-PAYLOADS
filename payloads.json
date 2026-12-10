@@ -60,6 +60,20 @@
       "source": "https://github.com/ItsJokerZz/nexHEN",
       "description": "A homebrew enabler for PS4 and PS5 with various features built from the ground up thanks to open source projects.",
       "icon_key": "nexhen"
+    },
+    {
+      "id": "ps5-patchdl",
+      "name": "ps5-patchdl",
+      "filename": "patchdl_0.3.15.elf",
+      "url": "https://github.com/knutwurst/ps5-patchdl/releases/download/v0.3.15/patchdl_0.3.15.elf",
+      "version": "v0.3.15",
+      "last_update": "2026-12-10",
+      "checksum": "c992687dab04802df887213a745aa52035e62f31fa78f99b1b0dda1ac141c8ed",
+      "author": "knutwurst",
+      "details_url": "https://raw.githubusercontent.com/knutwurst/ps5-patchdl/main/README.md",
+      "source": "https://github.com/knutwurst/ps5-patchdl",
+      "description": "Official updates for your PS5 and PS4 games, from any browser. PatchDL runs on the PS5, finds the newest update for every installed game, downloads it with parallel connections and resume, and installs it on the console. Web UI for phone, laptop and TV, plus a home-screen tile. Runs on firmware 1.00 to 13.60.",
+      "icon_key": "ps5-patchdl"
     }
   ]
 }
