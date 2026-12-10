@@ -9,6 +9,10 @@ on:
         description: "Solo enviar un aviso de PRUEBA a Discord (no toca el catálogo)"
         type: boolean
         default: false
+      refresh_icons:
+        description: "Volver a buscar y generar TODOS los iconos (útil tras cambiar un icono)"
+        type: boolean
+        default: false
   push:
     paths:                    # al añadir un repo a sources.json se procesa al momento
       - sources.json
@@ -48,6 +52,7 @@ jobs:
         if: ${{ !inputs.test_discord }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REFRESH_ICONS: ${{ inputs.refresh_icons }}
         run: python update_catalog.py
 
       - name: Guardar cambios
