@@ -31,6 +31,10 @@
     {
       "repo": "knutwurst/ps5-patchdl",
       "id": "ps5-patchdl"
+    },
+    {
+      "repo": "kh-mitya/ghostcontrol-8bitdo",
+      "id": "ghostcontrol-8bitdo"
     }
   ]
 }
