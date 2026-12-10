@@ -74,6 +74,20 @@
       "source": "https://github.com/knutwurst/ps5-patchdl",
       "description": "Official updates for your PS5 and PS4 games, from any browser. PatchDL runs on the PS5, finds the newest update for every installed game, downloads it with parallel connections and resume, and installs it on the console. Web UI for phone, laptop and TV, plus a home-screen tile. Runs on firmware 1.00 to 13.60.",
       "icon_key": "ps5-patchdl"
+    },
+    {
+      "id": "ghostcontrol-8bitdo",
+      "name": "ghostcontrol-8bitdo",
+      "filename": "GC_v0.6_8bitdo.elf",
+      "url": "https://github.com/kh-mitya/ghostcontrol-8bitdo/releases/download/v0.6/GC_v0.6_8bitdo.elf",
+      "version": "v0.6",
+      "last_update": "2026-12-10",
+      "checksum": "09747e8ac5ad45257f1b45bfb7f55a9324b3a6d9c2e985baeb86bb39f13ef637",
+      "author": "kh-mitya",
+      "details_url": "https://raw.githubusercontent.com/kh-mitya/ghostcontrol-8bitdo/main/README.md",
+      "source": "https://github.com/kh-mitya/ghostcontrol-8bitdo",
+      "description": "Xbox controllers on a jailbroken PS5 via the 8BitDo USB Adapter 2 or by wire, as virtual DualSense pads. Lightweight GhostControl rework.",
+      "icon_key": "ghostcontrol-8bitdo"
     }
   ]
 }
