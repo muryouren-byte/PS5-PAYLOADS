@@ -88,6 +88,20 @@
       "source": "https://github.com/kh-mitya/ghostcontrol-8bitdo",
       "description": "Xbox controllers on a jailbroken PS5 via the 8BitDo USB Adapter 2 or by wire, as virtual DualSense pads. Lightweight GhostControl rework.",
       "icon_key": "ghostcontrol-8bitdo"
+    },
+    {
+      "id": "ps5-tools",
+      "name": "PS5-Tools",
+      "filename": "ps5-tools.elf",
+      "url": "https://github.com/maxjivi05/PS5-Tools/releases/download/v1.0.50/ps5-tools.elf",
+      "version": "v1.0.50",
+      "last_update": "2026-12-12",
+      "checksum": "954d8e72822782be9a1aaf0def2a611e3a5012320d8f6390015c96f62c972632",
+      "author": "maxjivi05",
+      "details_url": "https://raw.githubusercontent.com/maxjivi05/PS5-Tools/main/README.md",
+      "source": "https://github.com/maxjivi05/PS5-Tools",
+      "description": "Save backup, payload manager, file manager and remote access for jailbroken PS5 consoles, with an Android companion app",
+      "icon_key": "ps5-tools"
     }
   ]
 }
