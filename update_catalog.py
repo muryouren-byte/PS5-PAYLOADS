@@ -379,7 +379,8 @@ def build_discord_messages(data, icons=None):
     files = {}  # nombre de archivo -> (mime, bytes)
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     footer = {"text": data.get("catalog_name", "Catálogo de payloads")}
-    embeds = []
+    color = 0x5865F2
+    units = []  # cada unidad = embeds que deben viajar juntos en el mismo mensaje
     for up in data.get("updates", []):
         old, new = up.get("old_version", ""), up.get("new_version", "")
         header = "`%s` → `%s`" % (old, new) if old and old != new \
@@ -387,31 +388,41 @@ def build_discord_messages(data, icons=None):
         notes = (up.get("notes") or "").strip()
         if len(notes) > NOTES_MAX:
             notes = notes[:NOTES_MAX].rstrip() + "\n\n… *(notas completas en la release)*"
-        chunks = split_notes(notes, NOTES_CHUNK) if notes else [""]
+        chunks = split_notes(notes, NOTES_CHUNK) if notes else []
+        title = "%s actualizado" % up["name"]
         icon = decode_icon(icons.get(up.get("id")))
-        thumb = None
         if icon:
+            # Con miniatura, Discord reserva una columna a la derecha para TODO el recuadro y estrecha
+            # el texto hasta el final. Por eso la cabecera (título + versión + icono) va sola y las notas
+            # van en recuadros aparte, a ancho completo.
             thumb = slug(str(up["id"])) + ICON_MIMES[icon[0]]
             files[thumb] = icon
-        for i, chunk in enumerate(chunks):
-            if i == 0:
-                embed = {"title": "%s actualizado" % up["name"], "url": up.get("url"),
-                         "description": header + ("\n\n" + chunk if chunk else ""),
-                         "color": 0x5865F2, "footer": footer, "timestamp": now}
-                if thumb:
-                    embed["thumbnail"] = {"url": "attachment://" + thumb}
-            else:  # continuación de las notas: mismo color para que se lea como un bloque
-                embed = {"title": "%s — continuación" % up["name"], "url": up.get("url"),
-                         "description": chunk, "color": 0x5865F2}
-            embeds.append(embed)
+            embeds = [{"title": title, "url": up.get("url"), "description": header, "color": color,
+                       "thumbnail": {"url": "attachment://" + thumb}}]
+            embeds += [{"description": chunk, "color": color} for chunk in chunks[:1]]
+            glue = len(embeds)       # cabecera y primer trozo de notas no se separan entre mensajes
+            rest = chunks[1:]
+        else:
+            embeds = [{"title": title, "url": up.get("url"),
+                       "description": header + ("\n\n" + chunks[0] if chunks else ""), "color": color}]
+            glue = 1
+            rest = chunks[1:]
+        for chunk in rest:  # continuación de las notas: mismo color para que se lea como un bloque
+            embeds.append({"title": "%s — continuación" % up["name"], "url": up.get("url"),
+                           "description": chunk, "color": color})
+        embeds[-1]["footer"] = footer  # pie y hora, una sola vez y al final de cada aviso
+        embeds[-1]["timestamp"] = now
+        units.append(embeds[:glue])
+        units.extend([e] for e in embeds[glue:])
 
-    groups, cur, size = [], [], 0   # reparte los embeds respetando los límites por mensaje
-    for embed in embeds:
-        n = len(embed["title"]) + len(embed["description"]) + len(embed.get("footer", {}).get("text", ""))
-        if cur and (len(cur) == 10 or size + n > MSG_CHARS):
+    groups, cur, size = [], [], 0   # reparte las unidades respetando los límites por mensaje
+    for unit in units:
+        n = sum(len(e.get("title", "")) + len(e["description"]) + len(e.get("footer", {}).get("text", ""))
+                for e in unit)
+        if cur and (len(cur) + len(unit) > 10 or size + n > MSG_CHARS):
             groups.append(cur)
             cur, size = [], 0
-        cur.append(embed)
+        cur.extend(unit)
         size += n
     if cur:
         groups.append(cur)
