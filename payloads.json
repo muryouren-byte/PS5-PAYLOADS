@@ -115,6 +115,20 @@
       "details_url": "https://raw.githubusercontent.com/Pharaoh2k/kstuff-ng-p2k/main/README.md",
       "source": "https://github.com/Pharaoh2k/kstuff-ng-p2k",
       "icon_key": "kstuff-ng-p2k"
+    },
+    {
+      "id": "leonida-enhanced-edition",
+      "name": "leonida-enhanced-edition",
+      "filename": "leonida-ee.elf",
+      "url": "https://github.com/lowbit/leonida-enhanced-edition/releases/download/v3.1.0/leonida-ee.elf",
+      "version": "v3.1.0",
+      "last_update": "2026-12-26",
+      "checksum": "8d664af96c72a66228ac714c2a8296ce70a6ea7f7bd6a6ebf97afc019ff0edd6",
+      "author": "lowbit",
+      "details_url": "https://raw.githubusercontent.com/lowbit/leonida-enhanced-edition/main/README.md",
+      "source": "https://github.com/lowbit/leonida-enhanced-edition",
+      "description": "GTA VI fixes and quality of life payload for jailbroken PS5. Only tested, working features.",
+      "icon_key": "leonida-enhanced-edition"
     }
   ]
 }
