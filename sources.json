@@ -43,6 +43,10 @@
     {
       "repo": "Pharaoh2k/kstuff-ng-p2k",
       "id": "kstuff-ng-p2k"
+    },
+    {
+      "repo": "lowbit/leonida-enhanced-edition",
+      "id": "leonida-enhanced-edition"
     }
   ]
 }
