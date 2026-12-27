@@ -47,6 +47,10 @@
     {
       "repo": "lowbit/leonida-enhanced-edition",
       "id": "leonida-enhanced-edition"
+    },
+    {
+      "repo": "0xZ3n0x/BlueV",
+      "id": "bluev"
     }
   ]
 }
