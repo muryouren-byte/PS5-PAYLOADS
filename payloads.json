@@ -129,6 +129,20 @@
       "source": "https://github.com/lowbit/leonida-enhanced-edition",
       "description": "GTA VI fixes and quality of life payload for jailbroken PS5. Only tested, working features.",
       "icon_key": "leonida-enhanced-edition"
+    },
+    {
+      "id": "bluev",
+      "name": "BlueV",
+      "filename": "bluev.elf",
+      "url": "https://github.com/0xZ3n0x/BlueV/releases/download/v0.5.0/bluev.elf",
+      "version": "v0.5.0",
+      "last_update": "2026-11-09",
+      "checksum": "16b9912160119eb3a6561738a29aad03d4e549594a802734f61edbeed60358e8",
+      "author": "0xZ3n0x",
+      "details_url": "https://raw.githubusercontent.com/0xZ3n0x/BlueV/main/README.md",
+      "source": "https://github.com/0xZ3n0x/BlueV",
+      "description": "Bluetooth audio for PS5: stream the console's sound to Bluetooth speakers and headphones",
+      "icon_key": "bluev"
     }
   ]
 }
