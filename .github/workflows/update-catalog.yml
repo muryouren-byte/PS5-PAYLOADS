@@ -31,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # historial completo: así se puede integrar un commit ajeno si hace falta
 
       - uses: actions/setup-python@v5
         with:
@@ -66,7 +68,16 @@ jobs:
             echo "Nada que guardar."
           else
             git commit -m "Update payload catalog"
-            git push
+            # Si mientras este job trabajaba llegó otro commit (otra ejecución, una edición tuya de
+            # sources.json...), el push se rechaza: se integra lo nuevo y se reintenta.
+            pushed=0
+            for attempt in 1 2 3; do
+              if git push; then pushed=1; break; fi
+              echo "Push rechazado (intento $attempt de 3): integrando los cambios nuevos y reintentando..."
+              git pull --rebase -X theirs origin main
+              sleep $((attempt * 3))
+            done
+            [ "$pushed" = "1" ]
           fi
 
       # Solo avisa si los cambios ya quedaron guardados en el repo (así no hay avisos repetidos).

@@ -51,6 +51,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Reunir tus comentarios del issue
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -82,8 +84,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sources.json
           git commit -m "Add payload source(s)"
-          git pull --rebase
-          git push
+          pushed=0
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push; then pushed=1; break; fi
+            echo "Push rechazado (intento $attempt de 3): reintentando..."
+            sleep $((attempt * 3))
+          done
+          [ "$pushed" = "1" ]
 
       # Un push hecho con el token del workflow NO dispara otros workflows;
       # por eso se lanza el de actualización de forma explícita.
