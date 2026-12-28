@@ -103,6 +103,25 @@ def get_release(repo, prereleases):
 SIDECAR_SUFFIXES = (".sha256", ".sha512", ".md5", ".sig", ".asc", ".txt")  # nunca son el payload
 
 
+def explain_missing_release(repo, prereleases):
+    """El 404 de GitHub no dice por qué: se averigua para que el aviso sea útil."""
+    try:
+        api_json("/repos/%s" % repo)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return ("el repo ya no existe, cambió de nombre o ahora es privado: revisa el link y, si ya no sirve, "
+                    "borra su entrada de sources.json")
+        return "GitHub respondió HTTP %s al consultar el repo (suele ser pasajero)" % exc.code
+    try:
+        has_releases = bool(api_json("/repos/%s/releases?per_page=1" % repo))
+    except urllib.error.HTTPError:
+        has_releases = False
+    if has_releases and not prereleases:
+        return ("no tiene ninguna release ESTABLE (solo pre-releases): añade \"prereleases\": true a su entrada "
+                "en sources.json")
+    return "el repo existe pero no tiene releases publicadas: sin release no hay .elf que descargar"
+
+
 def pick_asset(assets, pattern, exclude):
     assets = [a for a in assets if not a["name"].lower().endswith(SIDECAR_SUFFIXES)]
     if pattern:
@@ -298,7 +317,12 @@ def build_entry(src, existing, shared=frozenset()):
     """Devuelve (entrada, meta del repo, ¿es nueva versión?, release de GitHub)."""
     repo = src["repo"]
     pid = payload_id(src)
-    rel = get_release(repo, src.get("prereleases", False))
+    try:
+        rel = get_release(repo, src.get("prereleases", False))
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            raise ValueError("GitHub respondió HTTP %s al pedir las releases (suele ser pasajero)" % exc.code)
+        raise ValueError(explain_missing_release(repo, src.get("prereleases", False)))
     assets = rel.get("assets", [])
     asset = pick_asset(assets, src.get("asset"), src.get("exclude", []))
     version = rel["tag_name"]
