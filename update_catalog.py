@@ -138,9 +138,12 @@ def expected_hash(assets, name):
 
 
 # --- iconos: búsqueda y conversión ---------------------------------------
-def find_icon_path(tree):
-    """Elige en el árbol del repo la imagen que más parece el logo del proyecto."""
-    best = None
+SOURCE_DIRS = {"src", "source", "sources", "lib", "libs", "include", "vendor", "third_party"}
+
+
+def _icon_matches(tree):
+    """[(rango, ruta)] de las imágenes del repo que parecen un icono o logo, ya filtradas."""
+    out = []
     for item in tree:
         if item.get("type") != "blob" or item.get("size", 0) > MAX_DOWNLOAD:
             continue
@@ -156,9 +159,25 @@ def find_icon_path(tree):
             continue  # icon_about, icon_download...: iconos de la interfaz, no el logo
         rank = (0 if strong else 1, NAME_RANK[m.group(1)], 0 if "assets" in parts[:-1] else 1,
                 len(parts), item["path"])
-        if best is None or rank < best[0]:
-            best = (rank, item["path"])
-    return best[1] if best else None
+        out.append((rank, item["path"]))
+    return out
+
+
+def find_icon_path(tree):
+    """Elige en el árbol del repo la imagen que más parece el logo del proyecto."""
+    matches = _icon_matches(tree)
+    return min(matches)[1] if matches else None
+
+
+def icon_candidates(tree, limit=8):
+    """Todas las imágenes que podrían ser el logo, de la más a la menos probable (para que el dueño elija).
+    Mismo criterio que find_icon_path, salvo que lo que está dentro de carpetas de código (src, lib...)
+    pasa después: suele ser el icono de otro proyecto, no el logo del repo."""
+    def key(match):
+        rank, path = match
+        in_code = 1 if SOURCE_DIRS.intersection(path.lower().split("/")[:-1]) else 0
+        return (rank[0], in_code) + rank[1:]
+    return [path for _, path in sorted(_icon_matches(tree), key=key)[:limit]]
 
 
 def fetch_image(url):
@@ -264,7 +283,18 @@ def load_existing():
     return {p["id"]: p for p in items if isinstance(p, dict) and "id" in p}
 
 
-def build_entry(src, existing):
+def default_name(repo, pid, shared):
+    """Nombre visible por defecto. Si el MISMO repo aparece varias veces (por ejemplo dos .elf distintos),
+    se distingue por el id para no tener dos tarjetas idénticas: 'LiveShell' y 'LiveShell (fast)'."""
+    base = repo.split("/")[-1]
+    if repo.lower() not in shared:
+        return base
+    prefix = slug(base)
+    rest = pid[len(prefix):].lstrip("-_.") if pid.startswith(prefix) else pid
+    return "%s (%s)" % (base, rest) if rest else base
+
+
+def build_entry(src, existing, shared=frozenset()):
     """Devuelve (entrada, meta del repo, ¿es nueva versión?, release de GitHub)."""
     repo = src["repo"]
     pid = payload_id(src)
@@ -289,7 +319,7 @@ def build_entry(src, existing):
     meta = api_json("/repos/%s" % repo)
     entry = {
         "id": pid,
-        "name": repo.split("/")[-1],
+        "name": default_name(repo, pid, shared),
         "filename": asset["name"],
         "url": url,
         "version": version,
@@ -505,6 +535,8 @@ def main():
     sources = config["payloads"]
 
     ids = [payload_id(s) for s in sources]
+    repos_lower = [s["repo"].lower() for s in sources]
+    shared = {r for r in repos_lower if repos_lower.count(r) > 1}  # repos con más de un payload
     dups = sorted({i for i in ids if ids.count(i) > 1})
     if dups:
         sys.exit("ids repetidos en sources.json: " + ", ".join(dups))
@@ -521,7 +553,7 @@ def main():
     for src in sources:
         repo, pid = src["repo"], payload_id(src)
         try:
-            entry, meta, changed, rel = build_entry(src, existing)
+            entry, meta, changed, rel = build_entry(src, existing, shared)
         except Exception as exc:  # un repo roto no debe tumbar a los demás
             failures += 1
             print("::warning::%s: %s" % (repo, exc))
