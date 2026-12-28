@@ -54,7 +54,7 @@
     },
     {
       "repo": "ZiZc3/LiveShell",
-      "id": "liveshell",
+      "id": "liveshell-fast",
       "asset": "fast.elf$"
     }
   ]
