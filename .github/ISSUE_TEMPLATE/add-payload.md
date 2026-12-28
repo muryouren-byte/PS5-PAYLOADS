@@ -13,5 +13,8 @@ asset:
 exclude:
 category:
 id:
+icon:
+
+Si el repo tiene varios iconos posibles, el bot te mostrará una lista numerada: responde con un comentario que sea solo el número.
 
 Para nexHEN, por ejemplo, rellena la línea asset con `PS5.elf$` para quedarte con el archivo de PS5.
