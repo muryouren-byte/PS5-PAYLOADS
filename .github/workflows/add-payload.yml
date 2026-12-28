@@ -6,6 +6,8 @@ name: Add payload source
 # Si el bot responde con un error, escribe la corrección en un COMENTARIO del mismo issue (por
 # ejemplo "id: otro-nombre" o "asset: regex") o reabre el issue: se lee el título, el cuerpo y todos
 # tus comentarios, en orden, y se vuelve a intentar.
+# Si el repo tiene varios iconos posibles, el bot comenta una lista numerada con cada imagen y espera
+# tu respuesta: comenta solo el número (por ejemplo "2") y se añade con ese icono.
 # Al terminar, guarda sources.json y lanza el workflow que regenera el catálogo.
 
 on:
@@ -56,10 +58,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          # Solo los comentarios del DUEÑO, en orden. Los del bot no cuentan (sus mensajes de error
-          # contienen ejemplos como "id: otro-nombre" que no deben tomarse como instrucciones).
+          # Solo los comentarios del DUEÑO, en orden y uno por línea (JSON), para poder distinguir un comentario
+          # que es solo un número ("2"). Los del bot no cuentan: sus mensajes contienen ejemplos como
+          # "id: otro-nombre" o "icon: ruta" que no deben tomarse como instrucciones.
           gh api --paginate "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}/comments" \
-            --jq '.[] | select(.author_association == "OWNER") | .body' > owner_comments.txt
+            --jq '.[] | select(.author_association == "OWNER") | .body | tojson' > owner_comments.txt
 
       - name: Validar y añadir a sources.json
         id: add
@@ -97,12 +100,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ADDED: ${{ steps.add.outputs.added }}
+          PENDING: ${{ steps.add.outputs.pending }}
           SAVE: ${{ steps.save.outcome }}
           REGEN: ${{ steps.regen.outcome }}
         run: |
           [ -f add_result.md ] || echo "No pude procesar la petición; revisa el registro del workflow en Actions." > add_result.md
           close=0
-          if [ "${ADDED:-0}" -gt 0 ]; then
+          # Con una elección de icono pendiente el issue se queda ABIERTO esperando tu número.
+          if [ "${ADDED:-0}" -gt 0 ] && [ "${PENDING:-0}" -eq 0 ]; then
             if [ "$SAVE" != "success" ]; then
               # No decir "añadido" si no quedó guardado.
               echo "⚠️ Validé el repo, pero **no pude guardar \`sources.json\`**. Revisa el registro del workflow en Actions y reintenta con un comentario." > add_result.md
