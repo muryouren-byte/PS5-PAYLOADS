@@ -61,6 +61,11 @@
       "repo": "ZiZc3/LiveShell",
       "id": "liveshell",
       "asset": "liveshell.elf$"
+    },
+    {
+      "repo": "itsRealZhi/ZhiThemes",
+      "id": "zhithemes",
+      "prereleases": true
     }
   ]
 }
