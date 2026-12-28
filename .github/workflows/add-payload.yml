@@ -3,6 +3,9 @@ name: Add payload source
 # Añade repos a sources.json con solo pegar su link, sin editar JSON a mano.
 #   · Desde un issue:  New issue > plantilla "Añadir payload" > pega el link > Submit
 #   · Desde Actions:   Add payload source > Run workflow > pega el link
+# Si el bot responde con un error, escribe la corrección en un COMENTARIO del mismo issue (por
+# ejemplo "id: otro-nombre" o "asset: regex") o reabre el issue: se lee el título, el cuerpo y todos
+# tus comentarios, en orden, y se vuelve a intentar.
 # Al terminar, guarda sources.json y lanza el workflow que regenera el catálogo.
 
 on:
@@ -12,7 +15,9 @@ on:
         description: "Link del repo (o dueño/repo). Opciones con ';' -> asset=regex ; exclude=texto ; category=Games ; id=mi-id"
         required: true
   issues:
-    types: [opened]
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: write
@@ -26,30 +31,49 @@ concurrency:
 
 jobs:
   add:
-    # Cualquiera puede abrir un issue en un repo público: solo se procesan los del DUEÑO del repo
-    # y cuyo título empieza por "add". Lanzarlo a mano desde Actions ya exige permiso de escritura.
+    # Cualquiera puede abrir un issue o comentar en un repo público: solo se procesan los del DUEÑO
+    # del repo, con título que empieza por "add". Los comentarios solo cuentan si el issue sigue
+    # abierto (para reintentar uno cerrado, reábrelo). Lanzarlo a mano desde Actions ya exige
+    # permiso de escritura.
     if: >-
       ${{ github.event_name == 'workflow_dispatch' ||
-          (github.event.issue.author_association == 'OWNER' &&
+          (github.event_name == 'issues' &&
+           github.event.issue.author_association == 'OWNER' &&
+           startsWith(github.event.issue.title, 'add')) ||
+          (github.event_name == 'issue_comment' &&
+           !github.event.issue.pull_request &&
+           github.event.issue.state == 'open' &&
+           github.event.issue.author_association == 'OWNER' &&
+           github.event.comment.author_association == 'OWNER' &&
            startsWith(github.event.issue.title, 'add')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      - name: Reunir tus comentarios del issue
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          # Solo los comentarios del DUEÑO, en orden. Los del bot no cuentan (sus mensajes de error
+          # contienen ejemplos como "id: otro-nombre" que no deben tomarse como instrucciones).
+          gh api --paginate "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}/comments" \
+            --jq '.[] | select(.author_association == "OWNER") | .body' > owner_comments.txt
+
       - name: Validar y añadir a sources.json
         id: add
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # El texto del issue llega por variables de entorno, nunca dentro del script.
+          # El texto del issue llega por variables de entorno y archivo, nunca dentro del script.
           INPUT_REPO: ${{ inputs.repo }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: python3 add_source.py
 
-      - name: Guardar sources.json y regenerar el catálogo
+      - name: Guardar sources.json
+        id: save
         if: ${{ steps.add.outputs.added > 0 }}
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -57,19 +81,39 @@ jobs:
           git commit -m "Add payload source(s)"
           git pull --rebase
           git push
-          # Un push hecho con el token del workflow NO dispara otros workflows;
-          # por eso se lanza el de actualización de forma explícita.
-          gh workflow run update-catalog.yml
+
+      # Un push hecho con el token del workflow NO dispara otros workflows;
+      # por eso se lanza el de actualización de forma explícita.
+      - name: Regenerar el catálogo
+        id: regen
+        if: ${{ steps.save.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update-catalog.yml
 
       - name: Responder en el issue
-        if: ${{ always() && github.event_name == 'issues' }}
+        if: ${{ always() && github.event_name != 'workflow_dispatch' }}
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ADDED: ${{ steps.add.outputs.added }}
+          SAVE: ${{ steps.save.outcome }}
+          REGEN: ${{ steps.regen.outcome }}
         run: |
-          [ -f add_result.md ] || echo "No pude procesar la petición; revisa el registro del workflow." > add_result.md
-          gh issue comment "$ISSUE_NUMBER" --body-file add_result.md
+          [ -f add_result.md ] || echo "No pude procesar la petición; revisa el registro del workflow en Actions." > add_result.md
+          close=0
           if [ "${ADDED:-0}" -gt 0 ]; then
+            if [ "$SAVE" != "success" ]; then
+              # No decir "añadido" si no quedó guardado.
+              echo "⚠️ Validé el repo, pero **no pude guardar \`sources.json\`**. Revisa el registro del workflow en Actions y reintenta con un comentario." > add_result.md
+            elif [ "$REGEN" != "success" ]; then
+              printf '\n⚠️ Quedó guardado, pero **no pude lanzar la actualización del catálogo**. Lánzala a mano: Actions > Update payload catalog > Run workflow.\n' >> add_result.md
+              close=1
+            else
+              close=1
+            fi
+          fi
+          gh issue comment "$ISSUE_NUMBER" --body-file add_result.md
+          if [ "$close" = "1" ]; then
             gh issue close "$ISSUE_NUMBER" --reason completed
           fi
