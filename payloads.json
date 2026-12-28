@@ -145,7 +145,7 @@
       "icon_key": "bluev"
     },
     {
-      "id": "liveshell",
+      "id": "liveshell-fast",
       "name": "LiveShell",
       "filename": "liveshell-fast.elf",
       "url": "https://github.com/ZiZc3/LiveShell/releases/download/v1.7.0/liveshell-fast.elf",
@@ -156,7 +156,7 @@
       "details_url": "https://raw.githubusercontent.com/ZiZc3/LiveShell/main/README.md",
       "source": "https://github.com/ZiZc3/LiveShell",
       "description": "Animated backgrounds for PS5 home screen.",
-      "icon_key": "liveshell"
+      "icon_key": "liveshell-fast"
     }
   ]
 }
