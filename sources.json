@@ -51,6 +51,11 @@
     {
       "repo": "0xZ3n0x/BlueV",
       "id": "bluev"
+    },
+    {
+      "repo": "ZiZc3/LiveShell",
+      "id": "liveshell",
+      "asset": "fast.elf$"
     }
   ]
 }
