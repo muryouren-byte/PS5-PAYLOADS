@@ -10,6 +10,10 @@ El texto puede traer, además del link, opciones sueltas (una por línea o separ
     name: Nombre bonito          nombre visible
     prereleases: true            usar también pre-releases
 
+Si el intento falla, basta con responder en el issue con la corrección (por ejemplo "id: otro-nombre").
+Se lee el título, el cuerpo y TODOS los comentarios del dueño, en orden: las correcciones se acumulan y,
+si repites una opción, gana la última. (Los comentarios del bot no cuentan.)
+
 Antes de añadir nada comprueba que el repo existe y que su release trae un .elf
 identificable; si no, explica el motivo y no toca sources.json.
 Escribe add_result.md (para comentar en el issue) y, en GitHub Actions, la salida "added".
@@ -155,7 +159,12 @@ def run(text):
 
 
 def main():
-    text = "\n".join(os.environ.get(k, "") for k in ("INPUT_REPO", "ISSUE_TITLE", "ISSUE_BODY"))
+    parts = [os.environ.get(k, "") for k in ("INPUT_REPO", "ISSUE_TITLE", "ISSUE_BODY")]
+    comments = os.environ.get("COMMENTS_FILE", "owner_comments.txt")  # todos tus comentarios del issue, en orden
+    if os.path.exists(comments):
+        with open(comments, encoding="utf-8") as f:
+            parts.append(f.read())
+    text = "\n".join(parts)
     if len(sys.argv) > 1:
         text = " ".join(sys.argv[1:])
     added, errors, report = run(text)
