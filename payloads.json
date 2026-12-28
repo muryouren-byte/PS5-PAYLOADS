@@ -143,48 +143,6 @@
       "source": "https://github.com/0xZ3n0x/BlueV",
       "description": "Bluetooth audio for PS5: stream the console's sound to Bluetooth speakers and headphones",
       "icon_key": "bluev"
-    },
-    {
-      "id": "liveshell-fast",
-      "name": "LiveShell",
-      "filename": "liveshell-fast.elf",
-      "url": "https://github.com/ZiZc3/LiveShell/releases/download/v1.7.0/liveshell-fast.elf",
-      "version": "v1.7.0",
-      "last_update": "2026-11-10",
-      "checksum": "f67778c0130c56eaf6aed73f65c45282f719a4e8dfb890e4361b5c3b313299ab",
-      "author": "ZiZc3",
-      "details_url": "https://raw.githubusercontent.com/ZiZc3/LiveShell/main/README.md",
-      "source": "https://github.com/ZiZc3/LiveShell",
-      "description": "Animated backgrounds for PS5 home screen.",
-      "icon_key": "liveshell-fast"
-    },
-    {
-      "id": "liveshell",
-      "name": "LiveShell",
-      "filename": "liveshell.elf",
-      "url": "https://github.com/ZiZc3/LiveShell/releases/download/v1.7.0/liveshell.elf",
-      "version": "v1.7.0",
-      "last_update": "2026-11-10",
-      "checksum": "c16ddbdf5e84698281a5a18b48be4b1d3d9e153e704bcb6b8eaabe2c27fe95eb",
-      "author": "ZiZc3",
-      "details_url": "https://raw.githubusercontent.com/ZiZc3/LiveShell/main/README.md",
-      "source": "https://github.com/ZiZc3/LiveShell",
-      "description": "Animated backgrounds for PS5 home screen.",
-      "icon_key": "liveshell"
-    },
-    {
-      "id": "zhithemes",
-      "name": "ZhiThemes",
-      "filename": "ZhiThemes.elf",
-      "url": "https://github.com/itsRealZhi/ZhiThemes/releases/download/v0.1.1-alpha/ZhiThemes.elf",
-      "version": "v0.1.1-alpha",
-      "last_update": "2026-11-23",
-      "checksum": "9b10d1cd2e5f2dcdce482790fa3e9bdd0fcd7797ca6550683439db64c61209c1",
-      "author": "itsRealZhi",
-      "details_url": "https://raw.githubusercontent.com/itsRealZhi/ZhiThemes/main/README.md",
-      "source": "https://github.com/itsRealZhi/ZhiThemes",
-      "description": "REAL PS5 Themes",
-      "icon_key": "zhithemes"
     }
   ]
 }
