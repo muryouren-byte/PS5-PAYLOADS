@@ -50,22 +50,7 @@
     },
     {
       "repo": "0xZ3n0x/BlueV",
-      "id": "bluev"
-    },
-    {
-      "repo": "ZiZc3/LiveShell",
-      "id": "liveshell-fast",
-      "asset": "fast.elf$"
-    },
-    {
-      "repo": "ZiZc3/LiveShell",
-      "id": "liveshell",
-      "asset": "liveshell.elf$"
-    },
-    {
-      "repo": "itsRealZhi/ZhiThemes",
-      "id": "zhithemes",
-      "prereleases": true
+      "id": "bluev"  
     }
   ]
 }
