@@ -58,6 +58,11 @@
       "repo": "xS3Cx/AniketosHEN",
       "id": "aniketoshen",
       "icon": "assets/logo.png"
+    },
+    {
+      "repo": "X-F1REBALL-X/HearBridge-PS5",
+      "id": "hearbridge-ps5",
+      "icon": "assets/icon0.png"
     }
   ]
 }
