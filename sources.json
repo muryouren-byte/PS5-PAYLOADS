@@ -47,6 +47,12 @@
     {
       "repo": "0xZ3n0x/BlueV",
       "id": "bluev"
+    },
+    {
+      "repo": "itsRealZhi/ZhiThemes",
+      "id": "zhithemes",
+      "prereleases": true,
+      "icon": "theme/logo.png"
     }
   ]
 }
