@@ -78,11 +78,11 @@
     {
       "id": "ghostcontrol-8bitdo",
       "name": "ghostcontrol-8bitdo",
-      "filename": "GC_v0.8_8bitdo.elf",
-      "url": "https://github.com/kh-mitya/ghostcontrol-8bitdo/releases/download/v0.8/GC_v0.8_8bitdo.elf",
-      "version": "v0.8",
-      "last_update": "2026-12-20",
-      "checksum": "7ade3e266638369f926ae3422e5f192ed4a528fe52585c9be45769da71e510af",
+      "filename": "GC_v0.8.1_8bitdo.elf",
+      "url": "https://github.com/kh-mitya/ghostcontrol-8bitdo/releases/download/v0.8.1/GC_v0.8.1_8bitdo.elf",
+      "version": "v0.8.1",
+      "last_update": "2026-12-29",
+      "checksum": "5909824650b0d2c056751fba254c4abbe5a7f90ec61b5bb93f0216fe7553e30e",
       "author": "kh-mitya",
       "details_url": "https://raw.githubusercontent.com/kh-mitya/ghostcontrol-8bitdo/main/README.md",
       "source": "https://github.com/kh-mitya/ghostcontrol-8bitdo",
@@ -143,6 +143,19 @@
       "source": "https://github.com/itsRealZhi/ZhiThemes",
       "description": "REAL PS5 Themes",
       "icon_key": "zhithemes"
+    },
+    {
+      "id": "aniketoshen",
+      "name": "AniketosHEN",
+      "filename": "AniketosHEN.elf",
+      "url": "https://github.com/xS3Cx/AniketosHEN/releases/download/v0.04w/AniketosHEN.elf",
+      "version": "v0.04w",
+      "last_update": "2026-12-19",
+      "checksum": "61586d7ff0005891098e121d4668bf5f51586a9607a3e701939f14987d42a7b0",
+      "author": "xS3Cx",
+      "details_url": "https://raw.githubusercontent.com/xS3Cx/AniketosHEN/main/README.md",
+      "source": "https://github.com/xS3Cx/AniketosHEN",
+      "icon_key": "aniketoshen"
     }
   ]
 }
