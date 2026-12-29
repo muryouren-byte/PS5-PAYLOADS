@@ -53,6 +53,11 @@
       "id": "zhithemes",
       "prereleases": true,
       "icon": "theme/logo.png"
+    },
+    {
+      "repo": "xS3Cx/AniketosHEN",
+      "id": "aniketoshen",
+      "icon": "assets/logo.png"
     }
   ]
 }
