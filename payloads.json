@@ -90,20 +90,6 @@
       "icon_key": "ghostcontrol-8bitdo"
     },
     {
-      "id": "ps5-tools",
-      "name": "PS5-Tools",
-      "filename": "ps5-tools.elf",
-      "url": "https://github.com/maxjivi05/PS5-Tools/releases/download/v1.3.4/ps5-tools.elf",
-      "version": "v1.3.4",
-      "last_update": "2026-12-26",
-      "checksum": "959bbe18cd9a8b832af5856f06ba04908011348cb5df028dd3d528d75e950aa8",
-      "author": "maxjivi05",
-      "details_url": "https://raw.githubusercontent.com/maxjivi05/PS5-Tools/main/README.md",
-      "source": "https://github.com/maxjivi05/PS5-Tools",
-      "description": "Save backup, payload manager, file manager and remote access for jailbroken PS5 consoles, with an Android companion app",
-      "icon_key": "ps5-tools"
-    },
-    {
       "id": "kstuff-ng-p2k",
       "name": "kstuff-ng-p2k",
       "filename": "kstuff-ng-p2k-1.06.2.elf",
