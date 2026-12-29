@@ -156,6 +156,20 @@
       "details_url": "https://raw.githubusercontent.com/xS3Cx/AniketosHEN/main/README.md",
       "source": "https://github.com/xS3Cx/AniketosHEN",
       "icon_key": "aniketoshen"
+    },
+    {
+      "id": "hearbridge-ps5",
+      "name": "HearBridge-PS5",
+      "filename": "HearBridge-1.5.3.elf",
+      "url": "https://github.com/X-F1REBALL-X/HearBridge-PS5/releases/download/v1.5.3/HearBridge-1.5.3.elf",
+      "version": "v1.5.3",
+      "last_update": "2026-12-25",
+      "checksum": "a78bb8f5b4d761309f01bafff4c3a65382fa79f99984306bcd143f2a492cff0d",
+      "author": "X-F1REBALL-X",
+      "details_url": "https://raw.githubusercontent.com/X-F1REBALL-X/HearBridge-PS5/main/README.md",
+      "source": "https://github.com/X-F1REBALL-X/HearBridge-PS5",
+      "description": "Play PS5 game audio on any Bluetooth headphones or earbuds. Payload for jailbroken PS5",
+      "icon_key": "hearbridge-ps5"
     }
   ]
 }
