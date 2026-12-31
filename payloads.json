@@ -170,6 +170,20 @@
       "source": "https://github.com/X-F1REBALL-X/HearBridge-PS5",
       "description": "Play PS5 game audio on any Bluetooth headphones or earbuds. Payload for jailbroken PS5",
       "icon_key": "hearbridge-ps5"
+    },
+    {
+      "id": "flan-saves",
+      "name": "flan-saves",
+      "filename": "flan-saves.elf",
+      "url": "https://github.com/0xFlan/flan-saves/releases/download/v1.7.0/flan-saves.elf",
+      "version": "v1.7.0",
+      "last_update": "2026-12-31",
+      "checksum": "7591e048a8f8113c2e47fe640f84ed33f3a14bdb7729743b6310285808b7cbe4",
+      "author": "0xFlan",
+      "details_url": "https://raw.githubusercontent.com/0xFlan/flan-saves/main/README.md",
+      "source": "https://github.com/0xFlan/flan-saves",
+      "description": "Save editor for PS5 and PS4 saves that runs on the console. Firmware 14.42.",
+      "icon_key": "flan-saves"
     }
   ]
 }
