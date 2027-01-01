@@ -67,6 +67,11 @@
     {
       "repo": "0xFlan/flan-saves",
       "id": "flan-saves"
+    },
+    {
+      "repo": "mtp-24/qssr-bridge",
+      "id": "qssr-bridge",
+      "prereleases": true
     }
   ]
 }
