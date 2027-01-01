@@ -184,6 +184,20 @@
       "source": "https://github.com/0xFlan/flan-saves",
       "description": "Save editor for PS5 and PS4 saves that runs on the console. Firmware 14.42.",
       "icon_key": "flan-saves"
+    },
+    {
+      "id": "qssr-bridge",
+      "name": "qssr-bridge",
+      "filename": "qssr-bridge.elf",
+      "url": "https://github.com/mtp-24/qssr-bridge/releases/download/v0.3.1/qssr-bridge.elf",
+      "version": "v0.3.1",
+      "last_update": "2027-01-01",
+      "checksum": "6b120f6f409e8a9e74887c7b96e960a55ede80b1eb06fe9ae03c817da316958b",
+      "author": "mtp-24",
+      "details_url": "https://raw.githubusercontent.com/mtp-24/qssr-bridge/main/README.md",
+      "source": "https://github.com/mtp-24/qssr-bridge",
+      "description": "Sony's QSSR upscaler in PS5 games on a base PS5",
+      "icon_key": "qssr-bridge"
     }
   ]
 }
